@@ -1,6 +1,6 @@
 name: Deploy via GitOps (registry.build-0)
 
-# Builda em ubuntu-latest (repo publico) e atualiza Forte-Tecnologias/forte-gitops.
+# Builda em ubuntu-latest (repo publico) e publica com regctl chunked (16MiB) no registry.build-0.
 on:
   workflow_dispatch:
     inputs:
@@ -19,7 +19,7 @@ jobs:
       - name: Checkout application
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Build and push image to registry.build-0
+      - name: Build and push image to registry.build-0 (chunked 16MiB)
         id: build
         env:
           REGISTRY: registry.build-0.fortetecnologias.com.br
@@ -30,15 +30,19 @@ jobs:
           export IMAGE_TAG="sha-${SHORT_SHA}"
           echo "image_tag=${IMAGE_TAG}" >> "${GITHUB_OUTPUT}"
 
-          DOCKER_CONFIG="$(mktemp -d)"
-          export DOCKER_CONFIG
-          trap 'rm -rf "${DOCKER_CONFIG}"' EXIT
+          WORK="$(mktemp -d)"
+          export REGCTL_CONFIG="${WORK}/regctl.json"
+          trap 'rm -rf "${WORK}"' EXIT
 
-          printf '%s' "${REGISTRY_PASSWORD}" | docker login "${REGISTRY}" --username "${REGISTRY_USERNAME}" --password-stdin
+          curl -fsSL "https://github.com/regclient/regclient/releases/download/v0.12.0/regctl-linux-amd64" -o "${WORK}/regctl"
+          chmod +x "${WORK}/regctl"
+          printf '%s' "${REGISTRY_PASSWORD}" | "${WORK}/regctl" registry login "${REGISTRY}" -u "${REGISTRY_USERNAME}" --pass-stdin
+          "${WORK}/regctl" registry set --blob-max 16777216 --blob-chunk 16777216 "${REGISTRY}"
+
           REF="${REGISTRY}/bun-geo-api:${IMAGE_TAG}"
-          docker buildx build --pull --load --platform linux/amd64 -f Dockerfile -t "${REF}" .
+          docker buildx build --pull --platform linux/amd64 --output "type=oci,dest=${WORK}/image.tar" -f Dockerfile .
           for attempt in 1 2 3; do
-            if docker push "${REF}"; then break; fi
+            if "${WORK}/regctl" image import "${REF}" "${WORK}/image.tar"; then break; fi
             if [[ "${attempt}" -eq 3 ]]; then exit 1; fi
             sleep 5
           done
