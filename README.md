@@ -6,10 +6,16 @@ To install dependencies:
 bun install
 ```
 
+To build the standalone AOT binary (embeds `GeoLite2-City.mmdb` via `bun compile --trim --production`):
+
+```bash
+bun run build
+```
+
 To run:
 
 ```bash
-bun run build && bun run start
+bun run start
 ```
 
-This project was created using `bun init` in bun v1.2.22. [Bun](https://bun.com) is a fast all-in-one JavaScript runtime.
+Built with [Bun](https://bun.com) v1.5.0.

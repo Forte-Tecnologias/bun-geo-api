@@ -1,8 +1,8 @@
-FROM oven/bun:1 AS builder
+FROM oven/bun:1.5.0-slim AS builder
 
 WORKDIR /usr/src/app
 
-COPY package.json bun.lock ./
+COPY package.json bun.lock tsconfig.json ./
 
 RUN bun install --frozen-lockfile
 
