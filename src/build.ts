@@ -40,20 +40,35 @@ try {
 
   console.log(`✅ Database successfully prepared at '${TARGET_DB_PATH}'`);
 
-  console.log("\nSTEP 2: Compiling application into a standalone binary...");
-  const result = await Bun.build({
-    entrypoints: ["./src/index.ts"],
-    target: "bun",
-    minify: true,
-    compile: {
-      outfile: OUTFILE_PATH,
-    },
-  });
+  console.log(
+    "\nSTEP 2: Compiling application into a standalone AOT binary...",
+  );
 
-  if (!result.success) {
-    console.error("❌ Build failed with the following errors:");
-    console.error(result.logs);
-    process.exit(1);
+  if (!existsSync(DIST_DIR)) {
+    mkdirSync(DIST_DIR, { recursive: true });
+  }
+
+  const compile = Bun.spawnSync(
+    [
+      process.execPath,
+      "compile",
+      "--trim",
+      "--production",
+      "--outfile",
+      OUTFILE_PATH,
+      "./src/index.ts",
+    ],
+    {
+      stdout: "inherit",
+      stderr: "inherit",
+    },
+  );
+
+  if (!compile.success) {
+    console.error(
+      `❌ Build failed with exit code ${compile.exitCode}${compile.signalCode ? ` (signal ${compile.signalCode})` : ""}.`,
+    );
+    process.exit(compile.exitCode || 1);
   }
 
   console.log("\n--- Geo API Build Process Finished ---");
