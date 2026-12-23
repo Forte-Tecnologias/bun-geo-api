@@ -9,10 +9,6 @@ on:
         type: boolean
         default: false
   workflow_call:
-    inputs:
-      wait_rollout:
-        type: boolean
-        default: false
 
 jobs:
   build-and-deploy-gitops:
@@ -40,6 +36,7 @@ jobs:
           trap 'rm -rf "${WORK}"' EXIT
 
           curl -fsSL "https://github.com/regclient/regclient/releases/download/v0.12.0/regctl-linux-amd64" -o "${WORK}/regctl"
+          echo "5d29de7d03b04b50e03d7504bf57430d0d0cb434ffa126989b09960f1b0180e4  ${WORK}/regctl" | sha256sum --check -
           chmod +x "${WORK}/regctl"
           printf '%s' "${REGISTRY_PASSWORD}" | "${WORK}/regctl" registry login "${REGISTRY}" -u "${REGISTRY_USERNAME}" --pass-stdin
           "${WORK}/regctl" registry set --blob-max 16777216 --blob-chunk 16777216 "${REGISTRY}"
