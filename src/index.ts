@@ -4,7 +4,12 @@ import maxmind, { type CityResponse, type Reader } from "maxmind";
 // @ts-expect-error Bun's import assertion for files
 import geoDbPath from "../db/GeoLite2-City.mmdb" with { type: "file" };
 import { toIpApiFormat } from "./ip-api-compat";
-import { isLocalIp, jsonResponse, errorResponse } from "./helpers";
+import {
+  isLocalIp,
+  jsonResponse,
+  nativeJsonResponse,
+  errorResponse,
+} from "./helpers";
 
 console.log("Initializing MaxMind reader with embedded database...");
 
@@ -47,7 +52,7 @@ const server = serve({
       return errorResponse(`IP address not found: ${ip}`, 404);
     }
 
-    return jsonResponse(lookup);
+    return nativeJsonResponse(lookup);
   },
   error(error) {
     console.error("Unexpected error:", error);
